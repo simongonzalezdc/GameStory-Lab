@@ -229,50 +229,18 @@ async function modelExistsViaCLI(modelName: string): Promise<boolean> {
 }
 
 /**
- * Restart Ollama server to refresh model registry
+ * Report that a manual Ollama daemon restart is needed to refresh the model registry.
  *
- * D7 (card t_4d397065): this used to kill processes with
- * `pkill -f "ollama runner"`, which on a shared host terminates the model
- * runners of OTHER users' in-flight generations. The kill is now gated behind
- * the same explicit opt-in as automatic pulls (OLLAMA_AUTO_PULL=1): with the
- * default (off), the server never kills Ollama processes — it reports what a
- * human needs to do instead.
+ * D7 / SEC-1 (card t_4d397065): the app must never execute host-wide process
+ * kills such as `pkill -f "ollama runner"`, even when `OLLAMA_AUTO_PULL=1` is set
+ * to permit model pulls — restarting the daemon is strictly an operator action.
  */
 async function restartOllama(): Promise<boolean> {
-  try {
-    if (!isOllamaAutoPullEnabled()) {
-      logger.warn(
-        'Ollama model registry needs a refresh, but automatic Ollama management is disabled ' +
-          '(OLLAMA_AUTO_PULL is not enabled). Refreshing the registry requires restarting the ' +
-          'Ollama daemon yourself — the server will not kill Ollama processes for you.',
-      );
-      return false;
-    }
-
-    logger.info('Restarting Ollama to refresh model registry...');
-
-    // Kill existing Ollama processes (but keep the main serve process)
-    try {
-      await execAsync('pkill -f "ollama runner"', { timeout: 5000 });
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-    } catch {
-      // Ignore errors - processes might not exist
-    }
-
-    // Wait for API to be ready again
-    for (let i = 0; i < 10; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      if (await isOllamaRunning()) {
-        logger.info('Ollama API is ready after restart');
-        return true;
-      }
-    }
-
-    return false;
-  } catch (error) {
-    logger.warn('Error restarting Ollama', { error });
-    return false;
-  }
+  logger.warn(
+    'Ollama model registry needs a refresh. Restart the Ollama daemon manually to refresh the model registry — ' +
+      'the server will never terminate Ollama processes automatically (even when OLLAMA_AUTO_PULL is enabled).',
+  );
+  return false;
 }
 
 /**

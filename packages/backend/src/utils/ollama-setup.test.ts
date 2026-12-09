@@ -152,12 +152,12 @@ describe('Ollama restart never kills processes without explicit opt-in (D7, card
     }
   });
 
-  it('runs pkill only when the operator explicitly opted in (proves the gate is the deciding factor)', async () => {
+  it('never runs pkill even when OLLAMA_AUTO_PULL=1 is enabled (SEC-1)', async () => {
     process.env.OLLAMA_AUTO_PULL = '1';
 
     await runInit();
 
     const kills = commandsRun().filter((c) => c.includes('pkill'));
-    expect(kills.length).toBeGreaterThan(0);
+    expect(kills).toEqual([]);
   });
 });
