@@ -17,6 +17,16 @@ const REQUIRED_MODELS = [
 ];
 
 /**
+ * D2 (card t_4d397065): unattended `ollama pull` is strictly opt-in.
+ * Model downloads can be multi-gigabyte, so the server never shells out to
+ * `ollama pull` unless OLLAMA_AUTO_PULL=1 (or =true) is explicitly set.
+ */
+export function isOllamaAutoPullEnabled(): boolean {
+  const value = process.env.OLLAMA_AUTO_PULL;
+  return value === '1' || value === 'true';
+}
+
+/**
  * Check if Ollama server is running
  */
 async function isOllamaRunning(): Promise<boolean> {
@@ -141,6 +151,15 @@ async function isModelAvailable(modelName: string): Promise<boolean> {
  * Note: If model already exists, ollama pull will be fast (just verifies)
  */
 async function pullModel(modelName: string): Promise<boolean> {
+  // D2: never download models unattended. The pull only happens when the
+  // operator explicitly opted in via OLLAMA_AUTO_PULL=1.
+  if (!isOllamaAutoPullEnabled()) {
+    logger.warn(
+      `Model ${modelName} is not installed and automatic pulls are disabled ` +
+        `(OLLAMA_AUTO_PULL is not enabled). Install it manually with: ollama pull ${modelName}`,
+    );
+    return false;
+  }
   try {
     logger.info(`Ensuring Ollama model is available: ${modelName}...`);
 
@@ -210,34 +229,18 @@ async function modelExistsViaCLI(modelName: string): Promise<boolean> {
 }
 
 /**
- * Restart Ollama server to refresh model registry
+ * Report that a manual Ollama daemon restart is needed to refresh the model registry.
+ *
+ * D7 / SEC-1 (card t_4d397065): the app must never execute host-wide process
+ * kills such as `pkill -f "ollama runner"`, even when `OLLAMA_AUTO_PULL=1` is set
+ * to permit model pulls — restarting the daemon is strictly an operator action.
  */
 async function restartOllama(): Promise<boolean> {
-  try {
-    logger.info('Restarting Ollama to refresh model registry...');
-
-    // Kill existing Ollama processes (but keep the main serve process)
-    try {
-      await execAsync('pkill -f "ollama runner"', { timeout: 5000 });
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-    } catch {
-      // Ignore errors - processes might not exist
-    }
-
-    // Wait for API to be ready again
-    for (let i = 0; i < 10; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      if (await isOllamaRunning()) {
-        logger.info('Ollama API is ready after restart');
-        return true;
-      }
-    }
-
-    return false;
-  } catch (error) {
-    logger.warn('Error restarting Ollama', { error });
-    return false;
-  }
+  logger.warn(
+    'Ollama model registry needs a refresh. Restart the Ollama daemon manually to refresh the model registry — ' +
+      'the server will never terminate Ollama processes automatically (even when OLLAMA_AUTO_PULL is enabled).',
+  );
+  return false;
 }
 
 /**
