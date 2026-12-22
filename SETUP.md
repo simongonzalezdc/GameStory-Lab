@@ -1,6 +1,19 @@
-# GameStory Lab - Complete Setup Guide
+# GameStory Lab - Setup
 
-This guide will walk you through setting up GameStory Lab on your local machine.
+**To install:** run one line. It asks once for each optional key (Enter = local Ollama, no key), writes `.env` itself, starts PostgreSQL, runs the migrations and starts both servers:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/simongonzalezdc/GameStory-Lab/main/setup.sh)
+```
+
+Inside a checkout it is the same installer: `./setup.sh`. Afterwards:
+
+```bash
+./setup.sh stop           # stop the dev servers (PostgreSQL keeps running)
+./setup.sh --reconfigure  # add or change a key; Enter keeps the current one
+```
+
+A second run changes nothing it already did. Everything from "For contributors" below is for people who work inside the checkout.
 
 ## Prerequisites
 
@@ -10,16 +23,15 @@ Before you begin, ensure you have the following installed:
 - **npm** ≥ 10.0.0 (comes with Node.js)
 - **Docker Desktop** ([Download](https://www.docker.com/products/docker-desktop/))
 - **Git** ([Download](https://git-scm.com/))
+- **curl** (installed by default on macOS and most Linux)
 
-### Optional (but recommended):
-
-- **Ollama** for free local AI models ([Download](https://ollama.com/download))
-- **MiniMax API Key** — primary cloud provider ([Get key](https://platform.minimaxi.com/))
-- **GLM API Key** (Zhipu AI) — secondary cloud provider ([Get key](https://open.bigmodel.cn/))
-- **OpenRouter API Key** for cloud AI models ([Get key](https://openrouter.ai/keys))
-- **Google API Key** for Gemini models ([Get key](https://aistudio.google.com/app/apikey))
+Cloud keys are not prerequisites: the installer asks for them once and Enter means "local Ollama, no key". **Ollama** is optional — when it is missing, the installer asks once whether to install it ([Download](https://ollama.com/download)).
 
 ---
+
+## For contributors — what the installer does, by hand
+
+The steps below are the installer's steps, written out for people changing the repository itself. None of them is needed to use GameStory Lab.
 
 ## Step 1: Clone the Repository
 
@@ -51,7 +63,7 @@ This will install dependencies for:
 
 ## Step 3: Configure Environment Variables
 
-Create your `.env` file from the example:
+By hand only — the installer writes `.env` for you (mode 600):
 
 ```bash
 cp .env.example .env
@@ -138,7 +150,8 @@ Run migrations from the repo root (Prisma reads `.env` from the working
 directory, so backend-local commands fail — always run these at root):
 
 ```bash
-npm run db:migrate
+npm run db:deploy      # what the installer runs: applies pending migrations, never asks
+npm run db:migrate     # contributors: develop migrations (asks for a name when the schema drifted)
 ```
 
 This will:
@@ -170,7 +183,7 @@ Opens GUI at http://localhost:5555
 
 ## Step 6: Install Ollama (Optional but Recommended)
 
-Ollama provides free, unlimited local AI models.
+Ollama provides free, unlimited local AI models. The installer asks once whether to install it when it is missing; by hand:
 
 ### Install Ollama:
 
@@ -286,6 +299,8 @@ Open http://localhost:5173 in your browser.
 You should see the GameStory Lab dashboard with system status.
 
 ---
+
+## For contributors — troubleshooting, workflow and examples
 
 ## Troubleshooting
 
@@ -407,6 +422,9 @@ npm test
 # Create new migration
 npx prisma migrate dev --schema packages/backend/prisma/schema.prisma --name add_new_field
 
+# Apply pending migrations without asking (what the installer runs)
+npm run db:deploy
+
 # View database
 npm run db:studio
 
@@ -496,7 +514,7 @@ curl -X POST http://localhost:3001/api/export \
 1. **Read the docs:** Check `Dev Docs/` for full specifications
 2. **Explore the API:** Visit http://localhost:3001/api for endpoint list
 3. **Try the examples:** Use the curl commands above to test features
-4. **Configure AI models:** Add your API keys to `.env` for cloud AI
+4. **Configure AI models:** run `./setup.sh --reconfigure` and paste a key at its question
 5. **Start building:** Create your first game concept!
 
 ---

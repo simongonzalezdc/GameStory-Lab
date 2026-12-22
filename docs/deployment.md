@@ -16,6 +16,8 @@ PostgreSQL instance, the backend, and the frontend build yourself.
 
 ## Quick start (local)
 
+For a local development stack, use the installer instead (README Quick Start): `./setup.sh` writes `.env`, starts PostgreSQL, migrates and runs both servers. The steps below build and run the production bundle by hand.
+
 ```bash
 git clone https://github.com/simongonzalezdc/GameStory-Lab.git
 cd GameStory-Lab

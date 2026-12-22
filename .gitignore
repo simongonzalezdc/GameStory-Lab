@@ -7,6 +7,10 @@ pnpm-lock.yaml
 .env
 .env.local
 .env.*.local
+.env.previous
+
+# Installer state (dev-server log, pid, remembered answers)
+.gamestory/
 
 # Build outputs
 dist/

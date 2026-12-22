@@ -39,81 +39,33 @@ GameStory Lab helps indie game developers create cohesive, professional game con
 
 ## 🚀 Quick Start
 
-### Prerequisites
+One line installs everything. It clones the repository, asks once — in one line each — for the optional cloud keys (press Enter on every question for local Ollama with no key), writes `.env` itself, starts PostgreSQL, runs the migrations and starts both servers:
 
-- **Node.js** ≥ 22.0.0
-- **Docker** and **Docker Compose** (for PostgreSQL)
-- **Ollama** (optional, for local AI models)
-- **MiniMax API Key** (optional, primary cloud provider when set)
-- **GLM API Key** (optional, secondary cloud provider when set)
-- **OpenRouter API Key** (optional, for other cloud AI models)
-- **Google API Key** (optional, for Gemini models)
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/simongonzalezdc/GameStory-Lab/main/setup.sh)
+```
 
-### Installation
+Already cloned? It is the same installer from inside the checkout:
 
-1. **Clone the repository**
+```bash
+./setup.sh
+```
 
-   ```bash
-   git clone https://github.com/simongonzalezdc/GameStory-Lab.git
-   cd GameStory-Lab
-   ```
+**Prerequisites:** [Node.js](https://nodejs.org/) ≥ 22, [Docker](https://docs.docker.com/get-docker/) with Compose, git and curl. [Ollama](https://ollama.com/download) is optional: when it is missing, the installer asks once whether to install it (default: yes).
 
-2. **Install dependencies**
+**What it asks** — every question has a default, so Enter always works:
 
-   ```bash
-   npm install
-   ```
+- `<provider> API key — Enter = local Ollama, no key` — asked once for each of the four optional providers (MiniMax, GLM, OpenRouter, Google Gemini); a pasted key is stored in `.env` (mode 600) and never printed back
+- `Ollama is not installed. Install it locally now? [Y/n]` — only when Ollama is missing
 
-3. **Set up environment variables**
+**What it prints when done:** the frontend URL, the backend URL and its `/health` check, where the logs are and how to stop the servers.
 
-   ```bash
-   cp .env.example .env
-   # Edit .env and add your API keys
-   ```
+```bash
+./setup.sh stop           # stop the dev servers (PostgreSQL keeps running)
+./setup.sh --reconfigure  # add or change a key later; Enter keeps the current one
+```
 
-4. **Start infrastructure (PostgreSQL)**
-
-   ```bash
-   docker-compose up -d
-   ```
-
-5. **Initialize database** (from repo root — Prisma reads `.env`
-   from the working directory, so this must run at root, not in
-   `packages/backend`)
-
-   ```bash
-   npm run db:migrate
-   ```
-
-6. **Install and configure Ollama (optional but recommended)**
-
-   ```bash
-   # macOS/Linux
-   curl -fsSL https://ollama.com/install.sh | sh
-
-   # Pull recommended models (November 2025 - optimized for Mac M4 16GB)
-   ollama pull qwen3:30b-a3b     # MoE: 30B quality, 3B memory! (BEST)
-   ollama pull phi4:14b          # High quality reasoning
-   ollama pull qwen3-coder:7b    # Creative writing
-   ollama pull qwen3:7b          # Structured output
-   ```
-
-7. **Start development servers**
-
-   ```bash
-   # Terminal 1: Backend
-   cd packages/backend
-   npm run dev
-
-   # Terminal 2: Frontend
-   cd packages/frontend
-   npm run dev
-   ```
-
-8. **Access the application**
-   - **Frontend UI**: http://localhost:5173
-   - **Backend API**: http://localhost:3001
-   - **API Health Check**: http://localhost:3001/health
+The installer is idempotent: a second run keeps your `.env`, changes nothing it already did, and only reports what is already running.
 
 ---
 
@@ -160,48 +112,36 @@ part of the root npm workspaces — `cd` into each to install and test:
 
 ## 🔑 AI Provider Configuration
 
+The installer asks once for each key and stores it in `.env` (mode 600); nothing is printed back. To add or change one later, run `./setup.sh --reconfigure` — Enter keeps the current value. The default when every question is left empty is local Ollama: with no key set, the backend uses Ollama and the generation endpoints need it (see "No AI keys? No problem" under Troubleshooting).
+
 ### MiniMax (Primary Cloud Provider)
 
-1. Get API key from [MiniMax Platform](https://platform.minimaxi.com/)
-2. Add to `.env`:
-   ```
-   MINIMAX_API_KEY=your-minimax-key-here
-   MINIMAX_API_BASE_URL=https://api.minimax.io/anthropic
-   ```
+1. Get a key from [MiniMax Platform](https://platform.minimaxi.com/)
+2. Paste it when the installer asks for the MiniMax API key — it is stored as `MINIMAX_API_KEY`, with `MINIMAX_API_BASE_URL` set to `https://api.minimax.io/anthropic`
 3. Anthropic-compatible API; used as the primary provider when configured
 
 ### GLM / Zhipu AI (Secondary Cloud Provider)
 
-1. Get API key from [Zhipu AI](https://open.bigmodel.cn/)
-2. Add to `.env`:
-   ```
-   GLM_API_KEY=your-glm-key-here
-   GLM_API_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-   ```
+1. Get a key from [Zhipu AI](https://open.bigmodel.cn/)
+2. Paste it at the GLM question — stored as `GLM_API_KEY`, with `GLM_API_BASE_URL` set to `https://open.bigmodel.cn/api/paas/v4`
 3. OpenAI-compatible API; also serves as the cost-limit fallback
 
 ### OpenRouter (Recommended for Cloud AI)
 
-1. Get API key from [OpenRouter](https://openrouter.ai/keys)
-2. Add to `.env`:
-   ```
-   OPENROUTER_API_KEY=sk-or-v1-your-key-here
-   ```
+1. Get a key from [OpenRouter](https://openrouter.ai/keys)
+2. Paste it at the OpenRouter question — stored as `OPENROUTER_API_KEY`
 3. Provides access to DeepSeek, Qwen, GPT, Claude, and more
 
 ### Google Gemini (For Consistency Validation)
 
-1. Get API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Add to `.env`:
-   ```
-   GOOGLE_API_KEY=AIzaSy-your-key-here
-   ```
+1. Get a key from [Google AI Studio](https://aistudio.google.com/app/apikey)
+2. Paste it at the Gemini question — stored as `GOOGLE_API_KEY`
 3. Used for fast consistency checking with 1M context
 
 ### Ollama (Free Local Models - November 2025 Updates)
 
-1. Install Ollama: https://ollama.com/download
-2. Pull models (optimized for Mac M4 16GB):
+1. Install: the installer asks once whether to install it when it is missing (the official installer); later, https://ollama.com/download
+2. Pull a model once the stack is up (optimized for Mac M4 16GB):
 
    ```bash
    # PRIMARY (MoE - Best quality/memory ratio!)
@@ -545,7 +485,7 @@ PORT=3101 npm run dev
 
 ### No AI keys? No problem
 
-The backend boots without any provider keys: `/health` reports each provider's availability, templates/validation browsing work, and only generation endpoints require a configured provider (MiniMax, GLM, OpenRouter, Gemini, or local Ollama).
+The backend boots without any provider keys: `/health` reports each provider's availability, templates/validation browsing work, and only generation endpoints require a configured provider (MiniMax, GLM, OpenRouter, Gemini, or local Ollama). To add one later: `./setup.sh --reconfigure` (Enter keeps the current one).
 
 ---
 

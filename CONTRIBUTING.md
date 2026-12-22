@@ -33,11 +33,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/simongonzalezdc/GameStory-Lab.git`
-3. Install dependencies: `npm install`
-4. Set up environment: `cp .env.example .env` (fill in your API keys)
-5. Start services: `docker-compose up -d`
-6. Run migrations: `cd packages/backend && npx prisma migrate dev`
-7. Start dev servers: `npm run dev` (from root)
+3. Run the installer from the clone: `./setup.sh` — it asks once for each optional key (Enter = local Ollama), writes `.env`, starts PostgreSQL, runs the migrations and starts both dev servers (README Quick Start). `./setup.sh stop` stops the servers.
 
 #### Development Workflow
 
